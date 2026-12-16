@@ -61,10 +61,10 @@ struct ReviewBody {
 
 pub fn serve_blocking(store: DiskLedgerStore, dist_dir: PathBuf, port: u16) -> Result<(), String> {
     let addr = format!("127.0.0.1:{port}");
-    let listener =
-        TcpListener::bind(&addr).map_err(|e| format!("Failed to bind {addr}: {e}"))?;
+    let listener = TcpListener::bind(&addr).map_err(|e| format!("Failed to bind {addr}: {e}"))?;
     let hub = SseHub::new();
 
+    let addr = listener.local_addr().map_err(|e| e.to_string())?;
     // Background keepalive thread for active SSE dashboards
     let hub_ka = hub.clone();
     thread::spawn(move || loop {
@@ -98,8 +98,7 @@ pub fn bind_and_spawn(
     port: u16,
 ) -> Result<(u16, SseHub), String> {
     let addr = format!("127.0.0.1:{port}");
-    let listener =
-        TcpListener::bind(&addr).map_err(|e| format!("Failed to bind {addr}: {e}"))?;
+    let listener = TcpListener::bind(&addr).map_err(|e| format!("Failed to bind {addr}: {e}"))?;
     let bound_port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let hub = SseHub::new();
     let hub_ret = hub.clone();
@@ -183,15 +182,20 @@ fn handle_connection(
             let _ = write_json(&mut stream, 200, &payload);
         }
         ("GET", "/api/projects") => {
-            let _ = write_json(&mut stream, 200, &json!({ "projects": store.list_projects() }));
+            let _ = write_json(
+                &mut stream,
+                200,
+                &json!({ "projects": store.list_projects() }),
+            );
         }
         ("POST", "/api/projects") => {
-            let input: NewProjectInput = serde_json::from_slice(&body_bytes).unwrap_or(NewProjectInput {
-                name: String::new(),
-                description: String::new(),
-                repo_path: String::new(),
-                accent_color: None,
-            });
+            let input: NewProjectInput =
+                serde_json::from_slice(&body_bytes).unwrap_or(NewProjectInput {
+                    name: String::new(),
+                    description: String::new(),
+                    repo_path: String::new(),
+                    accent_color: None,
+                });
             match store.create_project(input) {
                 Ok(project) => {
                     let val = serde_json::to_value(&project).unwrap_or(Value::Null);
@@ -279,7 +283,11 @@ fn handle_connection(
         }
         ("GET", "/api/ledger/verify") => {
             let v = store.verify_chain();
-            let _ = write_json(&mut stream, 200, &serde_json::to_value(v).unwrap_or(Value::Null));
+            let _ = write_json(
+                &mut stream,
+                200,
+                &serde_json::to_value(v).unwrap_or(Value::Null),
+            );
         }
         ("GET", "/api/ledger/export") => {
             let raw = store.read_raw_jsonl();
@@ -300,10 +308,12 @@ fn handle_connection(
 
 fn serve_static(stream: &mut TcpStream, dist_dir: &Path, req_path: &str, head_only: bool) {
     let rel = req_path.trim_start_matches('/');
-    if Path::new(rel)
-        .components()
-        .any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
-    {
+    if Path::new(rel).components().any(|c| {
+        matches!(
+            c,
+            Component::ParentDir | Component::RootDir | Component::Prefix(_)
+        )
+    }) {
         let _ = write_json(stream, 403, &json!({ "error": "Forbidden path" }));
         return;
     }
@@ -370,7 +380,21 @@ fn content_type_for(path: &Path) -> &'static str {
 }
 
 fn write_json(stream: &mut TcpStream, status: u16, val: &Value) -> std::io::Result<()> {
-    let text = if status == 200 { "OK" } else if status == 201 { "Created" } else if status == 400 { "Bad Request" } else if status == 403 { "Forbidden" } else if status == 404 { "Not Found" } else if status == 413 { "Payload Too Large" } else { "Error" };
+    let text = if status == 200 {
+        "OK"
+    } else if status == 201 {
+        "Created"
+    } else if status == 400 {
+        "Bad Request"
+    } else if status == 403 {
+        "Forbidden"
+    } else if status == 404 {
+        "Not Found"
+    } else if status == 413 {
+        "Payload Too Large"
+    } else {
+        "Error"
+    };
     let body = serde_json::to_vec(val).unwrap_or_else(|_| b"{}".to_vec());
     let hdr = format!(
         "HTTP/1.1 {status} {text}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",

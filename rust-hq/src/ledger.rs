@@ -29,6 +29,7 @@ pub struct Project {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub struct DepositEntry {
     pub id: String,
     pub seq: u64,
@@ -158,7 +159,10 @@ impl FileLock {
                         }
                     }
                     if SystemTime::now() >= deadline {
-                        return Err(format!("Timed out waiting for ledger lock {}", lock_path.display()));
+                        return Err(format!(
+                            "Timed out waiting for ledger lock {}",
+                            lock_path.display()
+                        ));
                     }
                     thread::sleep(Duration::from_millis(20));
                 }
@@ -289,16 +293,22 @@ pub fn compute_entry_hash(entry: &DepositEntry) -> String {
     let serialized = serde_json::to_string(&payload).unwrap_or_default();
     let digest = Sha256::digest(serialized.as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    hex[..16].to_string()
+    hex
 }
 
 pub fn validate_project_input(input: &NewProjectInput) -> BTreeMap<String, String> {
     let mut errors = BTreeMap::new();
     let name_len = input.name.trim().chars().count();
     if name_len < 2 {
-        errors.insert("name".into(), "Project name must be at least 2 characters.".into());
+        errors.insert(
+            "name".into(),
+            "Project name must be at least 2 characters.".into(),
+        );
     } else if name_len > 60 {
-        errors.insert("name".into(), "Project name must be 60 characters or fewer.".into());
+        errors.insert(
+            "name".into(),
+            "Project name must be 60 characters or fewer.".into(),
+        );
     }
     if input.repo_path.trim().chars().count() < 2 {
         errors.insert(
@@ -327,16 +337,28 @@ pub fn validate_deposit_input(input: &NewDepositInput) -> BTreeMap<String, Strin
             "Provide a result-first summary (at least 4 characters).".into(),
         );
     } else if summary_len > 240 {
-        errors.insert("summary".into(), "Summary must be 240 characters or fewer.".into());
+        errors.insert(
+            "summary".into(),
+            "Summary must be 240 characters or fewer.".into(),
+        );
     }
     if !input.ram_mb.is_finite() || input.ram_mb < 0.0 || input.ram_mb > 131_072.0 {
-        errors.insert("ramMb".into(), "RAM usage must be a non-negative number (MB).".into());
+        errors.insert(
+            "ramMb".into(),
+            "RAM usage must be a non-negative number (MB).".into(),
+        );
     }
     if !input.runtime_ms.is_finite() || input.runtime_ms < 0.0 {
-        errors.insert("runtimeMs".into(), "Runtime must be a non-negative number (ms).".into());
+        errors.insert(
+            "runtimeMs".into(),
+            "Runtime must be a non-negative number (ms).".into(),
+        );
     }
     if !input.latency_ms.is_finite() || input.latency_ms < 0.0 {
-        errors.insert("latencyMs".into(), "Latency must be a non-negative number (ms).".into());
+        errors.insert(
+            "latencyMs".into(),
+            "Latency must be a non-negative number (ms).".into(),
+        );
     }
     errors
 }
@@ -351,11 +373,15 @@ pub struct DiskLedgerStore {
 
 impl DiskLedgerStore {
     pub fn new(base_dir: &Path) -> Result<Self, String> {
-        if base_dir.components().any(|c| matches!(c, Component::ParentDir)) {
+        if base_dir
+            .components()
+            .any(|c| matches!(c, Component::ParentDir))
+        {
             return Err("Data directory path must not contain '..'".into());
         }
         fs::create_dir_all(base_dir).map_err(|e| format!("Cannot create data dir: {e}"))?;
-        let data_dir = fs::canonicalize(base_dir).map_err(|e| format!("Cannot resolve data dir: {e}"))?;
+        let data_dir =
+            fs::canonicalize(base_dir).map_err(|e| format!("Cannot resolve data dir: {e}"))?;
         let ledger_path = data_dir.join("audit-ledger.jsonl");
         let projects_path = data_dir.join("projects.json");
         let lock_path = data_dir.join("audit-ledger.lock");
@@ -397,11 +423,18 @@ impl DiskLedgerStore {
         let needle = id_or_slug.trim().to_lowercase();
         self.list_projects()
             .into_iter()
-            .find(|p| p.id.to_lowercase() == needle || p.slug.to_lowercase() == needle || p.name.to_lowercase() == needle)
+            .find(|p| {
+                p.id.to_lowercase() == needle
+                    || p.slug.to_lowercase() == needle
+                    || p.name.to_lowercase() == needle
+            })
             .map(|p| p.id)
     }
 
-    pub fn create_project(&self, input: NewProjectInput) -> Result<Project, BTreeMap<String, String>> {
+    pub fn create_project(
+        &self,
+        input: NewProjectInput,
+    ) -> Result<Project, BTreeMap<String, String>> {
         let errors = validate_project_input(&input);
         if !errors.is_empty() {
             return Err(errors);
@@ -462,35 +495,53 @@ impl DiskLedgerStore {
         fs::read_to_string(&self.ledger_path).unwrap_or_default()
     }
 
-    pub fn verify_chain(&self) -> LedgerVerificationResult {
-        let entries = self.read_ledger();
-        let mut expected_prev = "GENESIS".to_string();
-        let mut broken_at_seq = None;
-
-        for (idx, entry) in entries.iter().enumerate() {
-            let recomputed = compute_entry_hash(entry);
-            if entry.seq != (idx as u64) + 1
-                || entry.prev_hash != expected_prev
-                || entry.hash != recomputed
-            {
-                broken_at_seq = Some(entry.seq);
-                break;
+    fn checked_ledger(&self) -> Result<Vec<DepositEntry>, LedgerVerificationResult> {
+        let mut check = LedgerVerificationResult {
+            valid: false,
+            entry_count: 0,
+            head_hash: "GENESIS".into(),
+            ledger_bytes: 0,
+            broken_at_seq: Some(1),
+        };
+        let raw = fs::read(&self.ledger_path).map_err(|_| check.clone())?;
+        check.ledger_bytes = raw.len() as u64;
+        let mut entries = Vec::new();
+        for line in raw.split_inclusive(|b| *b == b'\n') {
+            let seq = entries.len() as u64 + 1;
+            check.broken_at_seq = Some(seq);
+            // An incomplete final write must never be joined to a new entry.
+            if !line.ends_with(b"\n") {
+                return Err(check);
             }
-            expected_prev = entry.hash.clone();
+            let entry: DepositEntry = serde_json::from_slice(line).map_err(|_| check.clone())?;
+            if entry.seq != seq
+                || entry.prev_hash != check.head_hash
+                || entry.hash != compute_entry_hash(&entry)
+            {
+                return Err(check);
+            }
+            check.head_hash = entry.hash.clone();
+            entries.push(entry);
+            check.entry_count = entries.len();
         }
+        Ok(entries)
+    }
 
-        let ledger_bytes = fs::metadata(&self.ledger_path).map(|m| m.len()).unwrap_or(0);
-        let head_hash = entries
-            .last()
-            .map(|e| e.hash.clone())
-            .unwrap_or_else(|| "GENESIS".into());
-
-        LedgerVerificationResult {
-            valid: broken_at_seq.is_none(),
-            entry_count: entries.len(),
-            head_hash,
-            ledger_bytes,
-            broken_at_seq,
+    pub fn verify_chain(&self) -> LedgerVerificationResult {
+        match self.checked_ledger() {
+            Err(failure) => failure,
+            Ok(entries) => LedgerVerificationResult {
+                valid: true,
+                entry_count: entries.len(),
+                head_hash: entries
+                    .last()
+                    .map(|e| e.hash.clone())
+                    .unwrap_or_else(|| "GENESIS".into()),
+                ledger_bytes: fs::metadata(&self.ledger_path)
+                    .map(|m| m.len())
+                    .unwrap_or(0),
+                broken_at_seq: None,
+            },
         }
     }
 
@@ -498,6 +549,12 @@ impl DiskLedgerStore {
         &self,
         input: NewDepositInput,
     ) -> Result<DepositEntry, BTreeMap<String, String>> {
+        let mut input = input;
+        let scrub = |v: &str| crate::redact::redact(v, &[]);
+        input.summary = scrub(&input.summary);
+        input.decision = input.decision.as_deref().map(scrub);
+        input.agent_label = input.agent_label.as_deref().map(scrub);
+        input.artifacts = crate::redact::redact_all(&input.artifacts, &[]);
         let mut errors = validate_deposit_input(&input);
         if !errors.is_empty() {
             return Err(errors);
@@ -514,7 +571,12 @@ impl DiskLedgerStore {
             m
         })?;
 
-        let existing = self.read_ledger();
+        let existing = self.checked_ledger().map_err(|_| {
+            BTreeMap::from([(
+                "ledger".into(),
+                "Repair the damaged ledger before appending.".into(),
+            )])
+        })?;
         let (seq, prev_hash) = match existing.last() {
             Some(last) => (last.seq + 1, last.hash.clone()),
             None => (1, "GENESIS".to_string()),
@@ -587,7 +649,9 @@ impl DiskLedgerStore {
             return Err("Review status must be \"done\" or \"failed\".".into());
         }
         let _lock = FileLock::acquire(&self.lock_path)?;
-        let existing = self.read_ledger();
+        let existing = self
+            .checked_ledger()
+            .map_err(|_| "Cannot review a damaged ledger")?;
         let parent = existing
             .iter()
             .find(|e| e.id == parent_deposit_id && e.kind == "deposit")
@@ -599,7 +663,11 @@ impl DiskLedgerStore {
             None => (1, "GENESIS".to_string()),
         };
 
-        let clean_note: String = note.trim().chars().take(500).collect();
+        let clean_note: String = crate::redact::redact(note, &[])
+            .trim()
+            .chars()
+            .take(500)
+            .collect();
         let prefix: String = parent.summary.chars().take(115).collect();
         let summary = if target_status == "done" {
             format!("Approved #{}: {prefix}", parent.seq)

@@ -10,14 +10,14 @@ use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const DEFAULT_PORT: u16 = 4748;
+const DEFAULT_PORT: u16 = 4786;
 
 fn has_workspace_markers(dir: &Path) -> bool {
-    dir.join("dist").exists() || dir.join("data").exists()
+    dir.join("dist").exists() || dir.join("aevos-data").exists()
 }
 
 fn resolve_root() -> PathBuf {
-    if let Ok(root) = env::var("AEVOS_HQ_ROOT") {
+    if let Ok(root) = env::var("AEVOS_PUBLIC_ROOT") {
         let trimmed = root.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -44,19 +44,19 @@ fn resolve_root() -> PathBuf {
 }
 
 fn default_data_dir() -> PathBuf {
-    env::var("AEVOS_HQ_DATA_DIR")
+    env::var("AEVOS_PUBLIC_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| resolve_root().join("data"))
+        .unwrap_or_else(|_| resolve_root().join("aevos-data"))
 }
 
 fn default_dist_dir() -> PathBuf {
-    env::var("AEVOS_HQ_DIST_DIR")
+    env::var("AEVOS_PUBLIC_DIST_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| resolve_root().join("dist"))
 }
 
 fn default_url(port: u16) -> String {
-    env::var("AEVOS_HQ_URL").unwrap_or_else(|_| format!("http://127.0.0.1:{port}"))
+    env::var("AEVOS_PUBLIC_URL").unwrap_or_else(|_| format!("http://127.0.0.1:{port}"))
 }
 
 fn next_val(args: &[String], i: &mut usize, flag: &str) -> Result<String, String> {
@@ -85,7 +85,9 @@ fn http_request(
             "{method} {path} HTTP/1.1\r\nHost: {host_port}\r\nConnection: close\r\n\r\n"
         ),
     };
-    stream.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+    stream
+        .write_all(req.as_bytes())
+        .map_err(|e| e.to_string())?;
     stream.flush().map_err(|e| e.to_string())?;
     let mut raw = String::new();
     stream.read_to_string(&mut raw).map_err(|e| e.to_string())?;
@@ -105,7 +107,7 @@ fn host_port_from_url(url: &str) -> String {
         .trim_start_matches("https://")
         .split('/')
         .next()
-        .unwrap_or("127.0.0.1:4748")
+        .unwrap_or("127.0.0.1:4786")
         .to_string()
 }
 
@@ -191,11 +193,9 @@ fn cmd_deposit(args: &[String]) -> Result<(), String> {
     }
 
     let store = DiskLedgerStore::new(&data_dir)?;
-    let project_id = store
-        .resolve_project_id(&project)
-        .ok_or_else(|| {
-            format!("Unknown project '{project}'. Run `aevos-hq project list` or pass exact id/slug.")
-        })?;
+    let project_id = store.resolve_project_id(&project).ok_or_else(|| {
+        format!("Unknown project '{project}'. Run `aevos-hq project list` or pass exact id/slug.")
+    })?;
 
     let input = NewDepositInput {
         project_id,
@@ -313,23 +313,37 @@ fn cmd_project(args: &[String]) -> Result<(), String> {
 
 fn cmd_verify(args: &[String]) -> Result<(), String> {
     let mut data_dir = default_data_dir();
+    let mut expected = None;
     let mut i = 0;
     while i < args.len() {
         if args[i] == "--data-dir" {
             data_dir = PathBuf::from(next_val(args, &mut i, "--data-dir")?);
+        } else if args[i] == "--expect-head" {
+            expected = Some(next_val(args, &mut i, "--expect-head")?);
         } else {
             return Err(format!("Unknown verify flag: {}", args[i]));
         }
         i += 1;
     }
+    if !data_dir.join("audit-ledger.jsonl").is_file() {
+        return Err("No audit-ledger.jsonl found at the requested location".into());
+    }
     let store = DiskLedgerStore::new(&data_dir)?;
     let res = store.verify_chain();
-    println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
-    if res.valid {
-        Ok(())
-    } else {
-        Err(format!("Chain broken at seq {:?}", res.broken_at_seq))
+    let mut report = serde_json::to_value(&res).map_err(|e| e.to_string())?;
+    let matched = expected.as_ref().map(|hash| hash == &res.head_hash);
+    report["checkpointMatched"] = json!(matched);
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&report).unwrap_or_default()
+    );
+    if !res.valid {
+        return Err(format!("Chain broken at seq {:?}", res.broken_at_seq));
     }
+    if matched == Some(false) {
+        return Err("Ledger head differs from the expected checkpoint".into());
+    }
+    Ok(())
 }
 
 fn cmd_selftest(args: &[String]) -> Result<(), String> {
@@ -342,10 +356,8 @@ fn cmd_selftest(args: &[String]) -> Result<(), String> {
         i += 1;
     }
 
-    let scratch = resolve_root().join(".selftest-scratch");
-    if scratch.exists() {
-        let _ = fs::remove_dir_all(&scratch);
-    }
+    let scratch = resolve_root().join(format!(".selftest-scratch-{}", std::process::id()));
+    fs::create_dir(&scratch).map_err(|e| e.to_string())?;
     let result = run_selftest_inner(&scratch, &dist_dir);
     let _ = fs::remove_dir_all(&scratch);
     result
@@ -385,7 +397,7 @@ fn run_selftest_inner(scratch: &Path, dist_dir: &Path) -> Result<(), String> {
             agent: "claude".into(),
             agent_label: Some("Claude Selftest".into()),
             status: "done".into(),
-            summary: "First real deposit entry in selftest".into(),
+            summary: "First real deposit entry in selftest TOKEN=sample-only-123".into(),
             decision: Some("Verified seq 1 hash chain".into()),
             artifacts: vec!["rust-hq/src/ledger.rs".into()],
             ram_mb: 10.0,
@@ -411,13 +423,22 @@ fn run_selftest_inner(scratch: &Path, dist_dir: &Path) -> Result<(), String> {
         .map_err(|e| format!("append_deposit 2 failed: {:?}", e))?;
     let v1 = store.verify_chain();
     assert_check(
-        v1.valid && v1.entry_count == 2 && dep1.seq == 1 && dep2.seq == 2,
+        v1.valid
+            && dep1.hash.len() == 64
+            && dep2.prev_hash == dep1.hash
+            && v1.entry_count == 2
+            && dep1.seq == 1
+            && dep2.seq == 2,
         "3. two deposits appended & chain valid (2 entries)",
         &mut passed,
     )?;
 
     // 4. Review resolution appends immutable resolution entry
-    let rev = store.append_review_resolution(&dep2.id, "done", "Approved in selftest")?;
+    let rev = store.append_review_resolution(
+        &dep2.id,
+        "done",
+        "Approved in selftest PASSWORD=example-review-123",
+    )?;
     let v2 = store.verify_chain();
     assert_check(
         v2.valid && v2.entry_count == 3 && rev.kind == "review_resolution",
@@ -504,7 +525,59 @@ fn run_selftest_inner(scratch: &Path, dist_dir: &Path) -> Result<(), String> {
         &mut passed,
     )?;
 
-    println!("SELFTEST PASSED: {passed}/11 checks");
+    assert_check(
+        !raw.contains("sample-only-123")
+            && !raw.contains("example-review-123")
+            && raw.contains("TOKEN=[redacted]")
+            && raw.contains("PASSWORD=[redacted]"),
+        "12. deposits and reviews filtered before storage",
+        &mut passed,
+    )?;
+    for (suffix, seq, description) in [
+        ("invalid\n", 5, "13. malformed final record"),
+        ("\n", 5, "14. extra blank line"),
+        ("{", 5, "15. interrupted write"),
+    ] {
+        fs::write(&ledger_file, format!("{raw}{suffix}")).map_err(|e| e.to_string())?;
+        let result = store.verify_chain();
+        assert_check(
+            !result.valid && result.broken_at_seq == Some(seq),
+            description,
+            &mut passed,
+        )?;
+    }
+    assert_check(
+        store
+            .append_review_resolution(&dep2.id, "done", "sample")
+            .is_err(),
+        "16. damaged ledgers reject reviews",
+        &mut passed,
+    )?;
+    fs::write(&ledger_file, raw.trim_end()).map_err(|e| e.to_string())?;
+    assert_check(
+        store.verify_chain().broken_at_seq == Some(4),
+        "17. missing final newline detected",
+        &mut passed,
+    )?;
+    fs::write(&ledger_file, &raw).map_err(|e| e.to_string())?;
+    let mut args = vec![
+        "--data-dir".to_string(),
+        scratch.to_string_lossy().into_owned(),
+        "--expect-head".to_string(),
+        store.verify_chain().head_hash,
+    ];
+    assert_check(
+        cmd_verify(&args).is_ok(),
+        "18. matching checkpoint accepted",
+        &mut passed,
+    )?;
+    args[3] = "GENESIS".into();
+    assert_check(
+        cmd_verify(&args).is_err(),
+        "19. stale checkpoint rejected",
+        &mut passed,
+    )?;
+    println!("SELFTEST PASSED: {passed}/19 checks");
     Ok(())
 }
 
@@ -522,10 +595,11 @@ fn print_help() {
     println!(
         "aevos-hq — Local-first Rust server & deposit CLI\n\n\
          COMMANDS:\n  \
-         serve      [--port 4748] [--data-dir <dir>] [--dist-dir <dir>]\n  \
+         serve      [--port 4786] [--data-dir <dir>] [--dist-dir <dir>]\n  \
          deposit    --project <id|slug> --agent <claude|gemini|codex|devin|aether|custom> --summary <txt> [options]\n  \
          project    <list|add> [--name <txt> --repo <path> --description <txt> --color <#hex>]\n  \
-         verify     [--data-dir <dir>]\n  \
+         redact     Read plain text from stdin and write filtered text to stdout\n  \
+         verify     [--data-dir <dir>] [--expect-head <hash>]\n  \
          selftest   [--dist-dir <dir>]"
     );
 }
@@ -538,6 +612,15 @@ fn main() {
         return;
     }
     let res = match args[0].as_str() {
+        "redact" => {
+            let mut text = String::new();
+            std::io::stdin()
+                .read_to_string(&mut text)
+                .map(|_| {
+                    print!("{}", aevos_hq::redact::redact(&text, &[]));
+                })
+                .map_err(|e| e.to_string())
+        }
         "serve" => cmd_serve(&args[1..]),
         "deposit" => cmd_deposit(&args[1..]),
         "project" => cmd_project(&args[1..]),

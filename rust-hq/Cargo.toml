@@ -5,6 +5,7 @@ edition = "2021"
 description = "Lightweight local-first Rust server, native macOS WKWebView desktop app & deposit CLI for Aevos HQ"
 
 [dependencies]
+regex = "1"
 muda = "0.17"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

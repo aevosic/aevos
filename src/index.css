@@ -1,15 +1,107 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================
+   Aevos dashboard
+   Content is the color: chrome is warm paper and stone;
+   editorial botanical tints carry meaning; Ember (#E8573A)
+   marks active, today, and the terracotta dot on Aevos.
+   ============================================================ */
+
+:root {
+  --al-ink-body: var(--al-body);
+  --al-ember-hover: var(--al-ember-text);
+  color-scheme: light;
+  --al-paper: #FFFFFF;
+  --al-paper-soft: #F7F6F2;
+  --al-ground: #F2F2F0;
+  --al-rule: #DCDCD8;
+  --al-rule-soft: #ECECE8;
+  --al-ghost: #BDBDB8;
+  --al-hush: #8C8C88;
+  --al-muted: #6E6E6A;
+  --al-body: #3C3C38;
+  --al-quiet: #55554F;
+  --al-ink: #1A1A1A;
+  --al-chip: #E8E8E5;
+  --al-control: #E8E8E5;
+
+  /* Editorial collection & status tints */
+  --al-parchment: #F1EBD3;
+  --al-moss: #CDD3A8;
+  --al-moss-chip: #DFE6D2;
+  --al-moss-text: #3B523E;
+  --al-rosewater: #D7AEB2;
+  --al-rose-chip: #EED9DB;
+  --al-rose-text: #8C343A;
+  --al-sage: #BCC8C0;
+  --al-sage-chip: #E1E8E3;
+  --al-butter-chip: #F7F2C6;
+  --al-harbor: #6F93B8;
+  --al-dusk: #7460A0;
+  --al-plum: #B7A6C9;
+
+  /* The one accent: Ember / Terracotta */
+  --al-ember: #E8573A;
+  --al-ember-text: #C2411F;
+  --al-ember-soft: #FAEAE5;
+  --al-pin: #3B6FE0;
+
+  /* Depth: flat at rest, lift only when floating or selected */
+  --al-shadow-float: 0 8px 24px rgba(20, 20, 18, 0.07);
+  --al-shadow-lift: 0 24px 60px rgba(20, 20, 18, 0.14);
+}
+
+.dark {
+  --al-ink-body: var(--al-body);
+  --al-ember-hover: var(--al-ember-text);
+  color-scheme: dark;
+  --al-ground: #1C1C1A;
+  --al-paper: #262624;
+  --al-paper-soft: #22221F;
+  --al-control: #2E2E2B;
+  --al-chip: #2E2E2B;
+  --al-rule: #3A3A37;
+  --al-rule-soft: #30302D;
+  --al-ghost: #5A5A56;
+  --al-hush: #8A8A85;
+  --al-muted: #A3A39E;
+  --al-quiet: #C4C4BF;
+  --al-body: #DADAD5;
+  --al-ink: #F2F2F0;
+
+  --al-parchment: #3F3B2B;
+  --al-moss: #3A3E2E;
+  --al-moss-chip: #33392A;
+  --al-moss-text: #B8CE9F;
+  --al-rosewater: #4A3436;
+  --al-rose-chip: #4A3436;
+  --al-rose-text: #E9A6AC;
+  --al-sage: #2E3833;
+  --al-sage-chip: #2E3833;
+  --al-butter-chip: #4A472A;
+
+  --al-ember: #F06A4C;
+  --al-ember-text: #F2876B;
+  --al-ember-soft: #3B2621;
+  --al-pin: #6F95F0;
+
+  --al-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --al-shadow-lift: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
 @theme {
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-serif: "EB Garamond", Garamond, Georgia, serif;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--al-ground);
+    color: var(--al-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -18,12 +110,51 @@
     font-family: var(--font-display);
   }
 
+  .font-reading {
+    font-family: var(--font-serif);
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom minimal scrollbars for dense telemetry tables */
+.al-card {
+  background-color: var(--al-paper);
+  border: 1px solid var(--al-rule-soft);
+  border-radius: 20px;
+}
+
+.al-card-soft {
+  background-color: var(--al-paper-soft);
+  border: 1px solid var(--al-rule-soft);
+  border-radius: 16px;
+}
+
+.al-float {
+  box-shadow: var(--al-shadow-float);
+}
+
+.al-lift {
+  box-shadow: var(--al-shadow-lift);
+}
+
+.al-stat-num {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.al-meta-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--al-muted);
+}
+
+/* Minimal warm scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -34,12 +165,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(141, 152, 168, 0.25);
-  border-radius: 3px;
+  background: rgba(140, 140, 136, 0.28);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(141, 152, 168, 0.45);
+  background: rgba(140, 140, 136, 0.48);
 }
 
 @media (prefers-reduced-motion: reduce) {

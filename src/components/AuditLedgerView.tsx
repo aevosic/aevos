@@ -93,8 +93,8 @@ export function AuditLedgerView({
   const isEffective = (row: DepositEntry | EffectiveDeposit): row is EffectiveDeposit =>
     'effectiveStatus' in row;
 
-  const sampleProjectId = selectedProjectId ?? projects[0]?.id ?? 'proj-aevos';
-  const curlSnippet = `curl -X POST http://localhost:3000/api/deposits \\
+  const sampleProjectId = selectedProjectId ?? projects[0]?.id ?? 'proj-aevos-hq';
+  const curlSnippet = `curl -X POST http://127.0.0.1:4786/api/deposits \\
   -H "Content-Type: application/json" \\
   -d '{
     "projectId": "${sampleProjectId}",
@@ -129,7 +129,7 @@ export function AuditLedgerView({
             Audit Ledger
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-[#8D98A8]">
-            Immutable append-only JSONL history on disk with SHA-256 hash chaining across every agent deposit and review resolution.
+            Append-only JSONL history on disk with SHA-256 hash chaining across every agent deposit and review resolution.
           </p>
         </div>
 
@@ -166,7 +166,7 @@ export function AuditLedgerView({
           <span className="text-slate-500 dark:text-[#8490A2]">
             {(ledgerBytes / 1024).toFixed(1)} KB
           </span>
-          <span className="text-slate-500 dark:text-[#8490A2]">Head {headHash}</span>
+          <span className="text-slate-500 dark:text-[#8490A2] min-w-0 break-all">Head {headHash}</span>
         </div>
 
         <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-[#94A0B2] cursor-pointer select-none">
@@ -422,8 +422,8 @@ export function AuditLedgerView({
 
                           <div className="pt-2 border-t border-slate-200 dark:border-[#1E242D] flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-slate-500 dark:text-[#788496]">
                             <span>ID: {row.id}</span>
-                            <span>Prev: {row.prevHash}</span>
-                            <span>Hash: {row.hash}</span>
+                            <span className="min-w-0 break-all">Prev: {row.prevHash}</span>
+                            <span className="min-w-0 break-all">Hash: {row.hash}</span>
                             <span>Timestamp: {row.timestamp}</span>
                           </div>
                         </td>

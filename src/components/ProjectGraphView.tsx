@@ -32,10 +32,10 @@ interface ProjectGraphViewProps {
 }
 
 const STATUS_STROKE: Record<string, string> = {
-  running: '#38BDF8',
-  waiting_review: '#F59E0B',
-  done: '#10B981',
-  failed: '#EF4444',
+  running: '#5F8C67',
+  waiting_review: '#E8573A',
+  done: '#4E7D57',
+  failed: '#C84B3C',
 };
 
 export function ProjectGraphView({
@@ -135,10 +135,10 @@ export function ProjectGraphView({
       {/* Header & Project Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-slate-950 dark:text-[#F8FAFC]">
+          <h1 className="font-display text-[28px] font-semibold tracking-tight text-[var(--al-ink)]">
             {focusedProject ? `${focusedProject.name} Graph` : 'Project Graph'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-[#8D98A8]">
+          <p className="mt-1 text-sm text-[var(--al-muted)]">
             {focusedProject
               ? `Inspect every agent run, decision, and file artifact attached to ${focusedProject.name}.`
               : 'Click any project hub to drill into its agent runs, decisions, and artifact topology.'}
@@ -150,7 +150,7 @@ export function ProjectGraphView({
             <button
               type="button"
               onClick={() => onOpenLogDepositForProject(focusedProject.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[var(--al-ember)] hover:bg-[var(--al-ember-hover)] rounded-full transition-colors whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Deposit to {focusedProject.name}</span>
@@ -159,7 +159,7 @@ export function ProjectGraphView({
           <button
             type="button"
             onClick={onOpenNewProject}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#CBD5E1] bg-white dark:bg-[#141820] border border-slate-200 dark:border-[#242B35] rounded-md hover:border-slate-300 dark:hover:border-[#364050] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[var(--al-ink)] bg-[var(--al-paper)] border border-[var(--al-rule)] rounded-full hover:border-[var(--al-ember)] transition-colors whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>New Project</span>
@@ -172,20 +172,20 @@ export function ProjectGraphView({
         <div
           role="tablist"
           aria-label="Project graph scope"
-          className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#12161D] border border-slate-200 dark:border-[#1F252F] rounded-lg overflow-x-auto max-w-full"
+          className="flex items-center gap-1 p-1 bg-[var(--al-paper-soft)] border border-[var(--al-rule)] rounded-full overflow-x-auto max-w-full"
         >
           <button
             type="button"
             role="tab"
             aria-selected={focusedProjectId === null}
             onClick={() => handleFocusSwitch(null)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
               focusedProjectId === null
-                ? 'bg-white dark:bg-[#1D232E] text-slate-950 dark:text-white shadow-xs dark:shadow-none'
-                : 'text-slate-600 dark:text-[#8D98A8] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[var(--al-paper)] text-[var(--al-ink)] shadow-xs'
+                : 'text-[var(--al-muted)] hover:text-[var(--al-ink)]'
             }`}
           >
-            All Projects
+            All Worlds
           </button>
           {projects.map((p) => (
             <button
@@ -194,14 +194,14 @@ export function ProjectGraphView({
               role="tab"
               aria-selected={focusedProjectId === p.id}
               onClick={() => handleFocusSwitch(p.id)}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
                 focusedProjectId === p.id
-                  ? 'bg-white dark:bg-[#1D232E] text-slate-950 dark:text-white shadow-xs dark:shadow-none'
-                  : 'text-slate-600 dark:text-[#8D98A8] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[var(--al-paper)] text-[var(--al-ink)] shadow-xs'
+                  : 'text-[var(--al-muted)] hover:text-[var(--al-ink)]'
               }`}
             >
               <span
-                className="w-2 h-2 rounded-xs shrink-0"
+                className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: p.accentColor }}
                 aria-hidden="true"
               />
@@ -215,18 +215,18 @@ export function ProjectGraphView({
             type="button"
             onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
             aria-label="Zoom out graph"
-            className="p-2 text-slate-600 dark:text-[#94A0B2] bg-white dark:bg-[#141820] border border-slate-200 dark:border-[#242B35] rounded-md hover:text-slate-900 dark:hover:text-white"
+            className="p-2 text-[var(--al-muted)] bg-[var(--al-paper)] border border-[var(--al-rule)] rounded-full hover:text-[var(--al-ink)]"
           >
             <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-[#8490A2] w-11 text-center">
+          <span className="font-mono text-xs tabular-nums text-[var(--al-muted)] w-11 text-center">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
             aria-label="Zoom in graph"
-            className="p-2 text-slate-600 dark:text-[#94A0B2] bg-white dark:bg-[#141820] border border-slate-200 dark:border-[#242B35] rounded-md hover:text-slate-900 dark:hover:text-white"
+            className="p-2 text-[var(--al-muted)] bg-[var(--al-paper)] border border-[var(--al-rule)] rounded-full hover:text-[var(--al-ink)]"
           >
             <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -234,7 +234,7 @@ export function ProjectGraphView({
             type="button"
             onClick={handleResetView}
             aria-label="Reset graph viewport"
-            className="p-2 text-slate-600 dark:text-[#94A0B2] bg-white dark:bg-[#141820] border border-slate-200 dark:border-[#242B35] rounded-md hover:text-slate-900 dark:hover:text-white"
+            className="p-2 text-[var(--al-muted)] bg-[var(--al-paper)] border border-[var(--al-rule)] rounded-full hover:text-[var(--al-ink)]"
           >
             <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -243,7 +243,7 @@ export function ProjectGraphView({
 
       {/* Main Graph Canvas + Right Inspector */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <div className="xl:col-span-8 bg-white dark:bg-[#0E1116] border border-slate-200 dark:border-[#1F252F] rounded-lg relative overflow-hidden min-h-[540px]">
+        <div className="xl:col-span-8 al-card relative overflow-hidden min-h-[540px]">
           <svg
             data-testid="project-graph-svg"
             viewBox={`0 0 ${graph.width} ${graph.height}`}
@@ -260,12 +260,7 @@ export function ProjectGraphView({
                 height="32"
                 patternUnits="userSpaceOnUse"
               >
-                <circle
-                  cx="1"
-                  cy="1"
-                  r="1"
-                  className="fill-slate-300/60 dark:fill-[#242C38]"
-                />
+                <circle cx="1" cy="1" r="1" fill="var(--al-rule)" />
               </pattern>
             </defs>
 
@@ -296,17 +291,10 @@ export function ProjectGraphView({
                     fill="none"
                     stroke={
                       edge.kind === 'collision'
-                        ? '#EF4444'
+                        ? '#C84B3C'
                         : isHighlighted
-                        ? '#F59E0B'
-                        : 'currentColor'
-                    }
-                    className={
-                      edge.kind === 'collision'
-                        ? 'opacity-85'
-                        : isHighlighted
-                        ? 'opacity-100'
-                        : 'text-slate-300 dark:text-[#2A3342]'
+                        ? 'var(--al-ember)'
+                        : 'var(--al-rule)'
                     }
                     strokeWidth={isHighlighted || edge.kind === 'collision' ? 2 : 1.25}
                     strokeDasharray={edge.kind === 'collision' ? '5 4' : undefined}
@@ -327,14 +315,14 @@ export function ProjectGraphView({
                     : 168;
                 const boxH = node.kind === 'project' ? 64 : 56;
                 const borderStroke = node.collision
-                  ? '#EF4444'
+                  ? '#C84B3C'
                   : isSelected
-                  ? '#F59E0B'
+                  ? 'var(--al-ember)'
                   : node.kind === 'project'
-                  ? node.accentColor ?? '#F59E0B'
+                  ? node.accentColor ?? '#E8573A'
                   : node.status
                   ? STATUS_STROKE[node.status]
-                  : '#475569';
+                  : 'var(--al-rule)';
 
                 const maxLabelChars = focusedProjectId ? 30 : 18;
                 const maxSubChars = focusedProjectId ? 34 : 21;
@@ -367,33 +355,25 @@ export function ProjectGraphView({
                     <rect
                       width={boxW}
                       height={boxH}
-                      rx={8}
-                      className={
-                        isSelected
-                          ? 'fill-slate-100 dark:fill-[#1A202B]'
-                          : 'fill-white dark:fill-[#13171E]'
-                      }
+                      rx={14}
+                      fill={isSelected ? 'var(--al-paper-soft)' : 'var(--al-paper)'}
                       stroke={borderStroke}
                       strokeWidth={isSelected || node.kind === 'project' ? 1.75 : 1.15}
                     />
-                    <rect
-                      x={13}
-                      y={node.kind === 'project' ? 17 : 14}
-                      width={6}
-                      height={6}
-                      rx={1.5}
+                    <circle
+                      cx={16}
+                      cy={node.kind === 'project' ? 20 : 17}
+                      r={3.5}
                       fill={borderStroke}
                     />
                     <text
                       x={27}
                       y={node.kind === 'project' ? 24 : 21}
-                      className="fill-slate-900 dark:fill-[#F1F5F9]"
+                      fill="var(--al-ink)"
                       style={{
                         fontFamily: 'var(--font-sans)',
                         fontSize: '12px',
                         fontWeight: 600,
-                        letterSpacing: '0.01em',
-                        wordSpacing: '0.08em',
                       }}
                     >
                       {displayLabel}
@@ -401,7 +381,7 @@ export function ProjectGraphView({
                     <text
                       x={13}
                       y={node.kind === 'project' ? 46 : 41}
-                      className="fill-slate-500 dark:fill-[#8490A2]"
+                      fill="var(--al-muted)"
                       style={{
                         fontFamily: 'var(--font-mono)',
                         fontSize: '10.5px',
@@ -416,85 +396,77 @@ export function ProjectGraphView({
           </svg>
 
           {/* Compact Legend */}
-          <div className="absolute bottom-3 left-3 px-3 py-1.5 bg-white/90 dark:bg-[#111419]/90 border border-slate-200 dark:border-[#242B35] rounded-md flex items-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-[#8D98A8] pointer-events-none">
+          <div className="absolute bottom-3 left-3 px-3.5 py-1.5 bg-[var(--al-paper)]/95 border border-[var(--al-rule)] rounded-full flex items-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--al-muted)] pointer-events-none">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-xs bg-sky-400" />
+              <span className="w-2 h-2 rounded-full bg-[#5F8C67]" />
               Running
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-xs bg-amber-400" />
+              <span className="w-2 h-2 rounded-full bg-[#E8573A]" />
               Waiting Review
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-xs bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-[#4E7D57]" />
               Done
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-xs bg-rose-500" />
+              <span className="w-2 h-2 rounded-full bg-[#C84B3C]" />
               Failed / Overlap
             </span>
           </div>
         </div>
 
         {/* Right Inspector Panel */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#111419] border border-slate-200 dark:border-[#1F252F] rounded-lg p-5 flex flex-col justify-between gap-5">
+        <div className="xl:col-span-4 al-card p-5 flex flex-col justify-between gap-5">
           {selectedDeposit ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-[#788496]">
+                <span className="font-mono text-xs tabular-nums text-[var(--al-muted)]">
                   Deposit #{selectedDeposit.seq} · {selectedDeposit.agentLabel}
                 </span>
                 <StatusIndicator status={selectedDeposit.effectiveStatus} />
               </div>
 
-              <h2 className="font-display text-base font-semibold text-slate-950 dark:text-white leading-snug">
+              <h2 className="font-display text-base font-semibold text-[var(--al-ink)] leading-snug">
                 {selectedDeposit.summary}
               </h2>
 
               {selectedDeposit.decision && (
                 <div className="space-y-1">
-                  <div className="text-xs font-medium text-slate-500 dark:text-[#788496]">
-                    Logged decision
-                  </div>
-                  <p className="text-sm text-slate-700 dark:text-[#CBD5E1] leading-relaxed">
+                  <div className="al-meta-label">Logged decision</div>
+                  <p className="font-serif text-[15px] text-[var(--al-ink-body)] leading-relaxed">
                     {selectedDeposit.decision}
                   </p>
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-[#1F252F] font-mono tabular-nums">
+              <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--al-rule-soft)] font-mono tabular-nums">
                 <div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#788496] font-sans">RAM</div>
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white mt-0.5">
+                  <div className="text-[11px] text-[var(--al-muted)] font-sans">RAM</div>
+                  <div className="text-xs font-semibold text-[var(--al-ink)] mt-0.5">
                     {formatRam(selectedDeposit.ramMb)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#788496] font-sans">
-                    Runtime
-                  </div>
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white mt-0.5">
+                  <div className="text-[11px] text-[var(--al-muted)] font-sans">Runtime</div>
+                  <div className="text-xs font-semibold text-[var(--al-ink)] mt-0.5">
                     {formatDuration(selectedDeposit.runtimeMs)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#788496] font-sans">
-                    Latency
-                  </div>
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white mt-0.5">
+                  <div className="text-[11px] text-[var(--al-muted)] font-sans">Latency</div>
+                  <div className="text-xs font-semibold text-[var(--al-ink)] mt-0.5">
                     {selectedDeposit.latencyMs}ms
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-[#1F252F]">
-                <div className="text-xs font-medium text-slate-500 dark:text-[#788496]">
-                  Artifacts ({selectedDeposit.artifacts.length})
-                </div>
-                <ul className="space-y-1 font-mono text-xs text-slate-700 dark:text-[#CBD5E1]">
+              <div className="space-y-1.5 pt-3 border-t border-[var(--al-rule-soft)]">
+                <div className="al-meta-label">Artifacts ({selectedDeposit.artifacts.length})</div>
+                <ul className="space-y-1 font-mono text-xs text-[var(--al-ink-body)]">
                   {selectedDeposit.artifacts.map((art) => (
                     <li key={art} className="flex items-center gap-1.5 truncate">
-                      <FileCode2 className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                      <FileCode2 className="w-3.5 h-3.5 text-[var(--al-muted)] shrink-0" aria-hidden="true" />
                       <span className="truncate">{art}</span>
                     </li>
                   ))}
@@ -505,7 +477,7 @@ export function ProjectGraphView({
                 <button
                   type="button"
                   onClick={() => onSelectReviewDeposit(selectedDeposit.id)}
-                  className="w-full py-2 text-xs font-medium text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-md transition-colors"
+                  className="w-full py-2 text-xs font-medium text-white bg-[var(--al-ember)] hover:bg-[var(--al-ember-hover)] rounded-full transition-colors"
                 >
                   Open in Review Queue
                 </button>
@@ -514,35 +486,33 @@ export function ProjectGraphView({
           ) : selectedNode?.kind === 'artifact' ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 dark:text-[#788496]">
-                  Artifact Node
-                </span>
+                <span className="al-meta-label">Artifact Node</span>
                 {selectedNode.collision && (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--al-rose-text)]">
                     <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     Multi-agent overlap
                   </span>
                 )}
               </div>
 
-              <div className="font-mono text-sm font-semibold text-slate-950 dark:text-white break-all">
+              <div className="font-mono text-sm font-semibold text-[var(--al-ink)] break-all">
                 {selectedNode.artifactPath}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-[#1F252F]">
-                <div className="text-xs font-medium text-slate-500 dark:text-[#788496]">
+              <div className="space-y-2 pt-3 border-t border-[var(--al-rule-soft)]">
+                <div className="al-meta-label">
                   Touched by {artifactTouches.length} deposit{artifactTouches.length === 1 ? '' : 's'}
                 </div>
-                <div className="divide-y divide-slate-200 dark:divide-[#1F252F]">
+                <div className="divide-y divide-[var(--al-rule-soft)]">
                   {artifactTouches.map((dep) => (
                     <div key={dep.id} className="py-2.5 space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-900 dark:text-white">
+                        <span className="font-medium text-[var(--al-ink)]">
                           {dep.agentLabel} · #{dep.seq}
                         </span>
                         <StatusIndicator status={dep.effectiveStatus} compact />
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-[#8D98A8]">{dep.summary}</p>
+                      <p className="text-xs text-[var(--al-muted)]">{dep.summary}</p>
                     </div>
                   ))}
                 </div>
@@ -552,35 +522,33 @@ export function ProjectGraphView({
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <span
-                  className="w-2.5 h-2.5 rounded-xs"
+                  className="w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: selectedProject.accentColor }}
                 />
-                <span className="text-xs font-medium text-slate-500 dark:text-[#788496]">
-                  Project Node
-                </span>
+                <span className="al-meta-label">World Node</span>
               </div>
-              <h2 className="font-display text-lg font-semibold text-slate-950 dark:text-white">
+              <h2 className="font-display text-lg font-semibold text-[var(--al-ink)]">
                 {selectedProject.name}
               </h2>
-              <p className="text-sm text-slate-600 dark:text-[#8D98A8] leading-relaxed">
+              <p className="font-serif text-[15px] text-[var(--al-ink-body)] leading-relaxed">
                 {selectedProject.description || 'Local-first project workspace.'}
               </p>
-              <div className="font-mono text-xs text-slate-500 dark:text-[#788496] pt-2 border-t border-slate-200 dark:border-[#1F252F]">
+              <div className="font-mono text-xs text-[var(--al-muted)] pt-3 border-t border-[var(--al-rule-soft)]">
                 Path: {selectedProject.repoPath}
               </div>
-              <div className="text-xs text-slate-600 dark:text-[#94A0B2]">
+              <div className="text-xs text-[var(--al-muted)]">
                 Select any agent deposit or file artifact node on the canvas to inspect its decision log, exact paths, and resource telemetry.
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="font-display text-base font-semibold text-[var(--al-ink)]">
                 Topology Inspector
               </h2>
-              <p className="text-sm text-slate-600 dark:text-[#8D98A8] leading-relaxed">
-                Click any project hub to drill into its 3-column execution topology (Project → Agent Deposits & Decisions → Produced Artifacts), or click a deposit node to inspect its proof and telemetry.
+              <p className="text-sm text-[var(--al-muted)] leading-relaxed">
+                Click any project hub to drill into its 3-column execution topology (World → Agent Deposits & Decisions → Produced Artifacts), or click a deposit node to inspect its proof and telemetry.
               </p>
-              <div className="pt-2 border-t border-slate-200 dark:border-[#1F252F] text-xs font-mono tabular-nums text-slate-500 dark:text-[#788496] space-y-1">
+              <div className="pt-3 border-t border-[var(--al-rule-soft)] text-xs font-mono tabular-nums text-[var(--al-muted)] space-y-1">
                 <div>{projects.length} project hubs</div>
                 <div>{deposits.length} effective deposits</div>
                 <div>{collisions.length} cross-agent file overlaps</div>
@@ -588,7 +556,7 @@ export function ProjectGraphView({
             </div>
           )}
 
-          <div className="pt-3 border-t border-slate-200 dark:border-[#1F252F] text-xs text-slate-500 dark:text-[#788496]">
+          <div className="pt-3 border-t border-[var(--al-rule-soft)] text-xs text-[var(--al-muted)]">
             Drag canvas to pan · Click nodes to inspect
           </div>
         </div>

@@ -11,5 +11,9 @@ coverage/
 .vscode/
 Aevos HQ.app/
 data/
+aevos-data/
+.selftest-scratch-*/
+__pycache__/
+.pytest_cache/
 rust-hq/target/
 .selftest-scratch/

@@ -9,8 +9,8 @@ import {
   resolveEffectiveDeposits,
   validateDepositInput,
   validateProjectInput,
-} from './ledgerEngine';
-import { SEED_DEPOSIT_DRAFTS, SEED_PROJECTS } from './seedData';
+} from './ledgerEngine.ts';
+import { SEED_DEPOSIT_DRAFTS, SEED_PROJECTS } from './seedData.ts';
 import type { DepositEntry } from './types';
 
 function makeLedger(): DepositEntry[] {

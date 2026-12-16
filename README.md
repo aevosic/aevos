@@ -1,73 +1,55 @@
 # Aevos
 
-Local-first multi-agent audit HQ built in pure Rust (`tao` + `wry` WKWebView + `muda`), paired with a SHA-256 hash-chained append-only JSONL ledger and a live Server-Sent Events (SSE) React & Tailwind telemetry dashboard strictly bound to `127.0.0.1:4748`.
+Aevos records work reported by coding agents in a local SHA-256 ledger. Its dashboard shows active work, files touched by multiple agents, pending reviews and the sequence of decisions. A review adds a new entry and keeps the original report intact.
 
-Maintained by [Aevosic](https://github.com/aevosic).
+## Run on macOS
 
-## Architecture
+Use Node.js 24 or newer, npm, a current stable Rust toolchain and Xcode Command Line Tools. Run these commands from the project root.
 
-- **`rust-hq/`**: Pure-Rust workspace containing:
-  - `src/ledger.rs` — Append-only JSONL audit ledger with deterministic SHA-256 hash chaining (`seq`, `prevHash`, `hash`) and project manifest store.
-  - `src/http.rs` — Lightweight HTTP/1.1 + SSE server bound to `127.0.0.1:4748` serving the REST API, live `/api/stream` events, and built static assets.
-  - `src/bin/aevos-hq.rs` — CLI & background server (`serve`, `deposit`, `project`, `verify`, `selftest`).
-  - `src/bin/aevos-hq-app.rs` — Native macOS WKWebView desktop wrapper (`tao` + `wry` + `muda`) with zero Electron or Node runtime.
-- **`src/`**: React 19, TypeScript, and Tailwind CSS dashboard (`Overview`, `Review Queue`, `Project Graph`, `Audit Ledger`, `Performance`).
-
-## Quick Start
-
-### 1. Build the Frontend UI
-```bash
-npm install
+```sh
+npm ci
+npm test
+npm run lint
 npm run build
+cargo test --manifest-path rust-hq/Cargo.toml --locked
+cargo build --manifest-path rust-hq/Cargo.toml --locked --bins
+rust-hq/target/debug/aevos-hq selftest
+rust-hq/target/debug/aevos-hq serve
 ```
 
-### 2. Build the Rust Server, CLI & Desktop App
-```bash
-cd rust-hq
-cargo build --release
+Open [the dashboard](http://127.0.0.1:4786) on the same machine. For the native window run `rust-hq/target/debug/aevos-hq-app`. The server binds to loopback. Use it only on a trusted computer. There is no authentication between local processes.
+
+## Try a review
+
+In a second terminal at the project root, run the synthetic exercise with Python 3. Submit the sample report only if the checks pass.
+
+```sh
+hq=rust-hq/target/debug/aevos-hq
+python3 -B examples/review/test_basic.py &&
+  "$hq" deposit --project aevos-hq --agent custom --label "Example runner" \
+  --status waiting_review --summary "Four example checks passed" \
+  --artifact examples/review/dates.py --verify-runs 1
+"$hq" verify
 ```
 
-### 3. Run
-From the repository root:
+Open the review queue, inspect the reported files and record a decision. Run `verify` again to see the changed head. Files reported by agents are labels. Aevos does not read those files or independently execute the reported checks.
 
-```bash
-# Start the local HTTP/SSE daemon on http://127.0.0.1:4748
-./rust-hq/target/release/aevos-hq serve
+## Verify an exact snapshot
 
-# Launch the native desktop app (connects to 127.0.0.1:4748 or starts an embedded server)
-./rust-hq/target/release/aevos-hq-app
+Save a trusted `headHash` outside the ledger. Run `aevos-hq verify --expect-head HASH` with that value. A mismatch exits with an error, including when a legitimate entry has been added. The JSON field `valid` describes the chain and `checkpointMatched` describes the comparison. Without an external checkpoint, a valid chain can still have lost its last records or been rewritten in full.
+
+The verifier checks parsed fields, order and hash links. It rejects malformed records, extra blank lines and incomplete final writes. If it fails, stop writing and inspect a separate copy before recovery. An empty, initialized ledger has the head `GENESIS`.
+
+## Data boundaries
+
+This edition stores all 64 hexadecimal digits of each SHA-256 digest. Start with a fresh store. Older ledgers with 16-digit hashes are incompatible and should remain with their original application.
+
+The default store is `aevos-data/`. Keep that folder, exports, environment files and build output out of source control. Optional shell variables are `AEVOS_PUBLIC_ROOT`, `AEVOS_PUBLIC_DATA_DIR`, `AEVOS_PUBLIC_DIST_DIR` and `AEVOS_PUBLIC_URL`. Use the same store for the CLI and server. For direct disk writes pass `--offline` to deposit.
+
+Aevos applies best-effort redaction to deposit summaries, decisions, labels, artifact names and review notes before hashing. Project metadata, shell history and existing stored records are outside that filter. Keep secrets out of inputs. For plain text, try:
+
+```sh
+printf '%s\n' 'TOKEN=example-only' | rust-hq/target/debug/aevos-hq redact
 ```
 
-## CLI Usage
-
-```bash
-# Record a verified work deposit
-./rust-hq/target/release/aevos-hq deposit \
-  --project aevos-hq \
-  --agent claude \
-  --status waiting_review \
-  --summary "Implemented zero-copy WAL reader" \
-  --decision "Verified 2x under concurrent writes" \
-  --artifact "src/wal.rs" \
-  --ram-mb 42 \
-  --runtime-ms 1840
-
-# List or add projects
-./rust-hq/target/release/aevos-hq project list
-./rust-hq/target/release/aevos-hq project add \
-  --name "My Workspace" \
-  --repo "/path/to/workspace"
-
-# Verify SHA-256 hash chain integrity
-./rust-hq/target/release/aevos-hq verify
-
-# Run built-in 11-check self-test suite
-./rust-hq/target/release/aevos-hq selftest
-```
-
-## Environment Overrides
-
-- `AEVOS_HQ_ROOT` — Override the workspace root used to locate `data/` and `dist/`.
-- `AEVOS_HQ_DATA_DIR` — Override the ledger and project store directory (defaults to `<root>/data`).
-- `AEVOS_HQ_DIST_DIR` — Override the static frontend build directory (defaults to `<root>/dist`).
-- `AEVOS_HQ_URL` — Override the target server URL for CLI commands (defaults to `http://127.0.0.1:4748`).
+This prints `TOKEN=[redacted]`. Filtered text may still contain sensitive material. Review it before sharing.

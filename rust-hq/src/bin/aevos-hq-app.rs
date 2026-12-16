@@ -20,7 +20,7 @@ use tao::{
 };
 use wry::{WebView, WebViewBuilder};
 
-const DEFAULT_PORT: u16 = 4748;
+const DEFAULT_PORT: u16 = 4786;
 const DARK_BG: (u8, u8, u8, u8) = (9, 9, 11, 255);
 
 enum AppEvent {
@@ -33,11 +33,11 @@ struct AppWindow {
 }
 
 fn has_workspace_markers(dir: &Path) -> bool {
-    dir.join("dist").exists() || dir.join("data").exists()
+    dir.join("dist").exists() || dir.join("aevos-data").exists()
 }
 
 fn resolve_root() -> PathBuf {
-    if let Ok(root) = env::var("AEVOS_HQ_ROOT") {
+    if let Ok(root) = env::var("AEVOS_PUBLIC_ROOT") {
         let trimmed = root.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -79,13 +79,13 @@ fn resolve_root() -> PathBuf {
 }
 
 fn data_dir() -> PathBuf {
-    env::var("AEVOS_HQ_DATA_DIR")
+    env::var("AEVOS_PUBLIC_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| resolve_root().join("data"))
+        .unwrap_or_else(|_| resolve_root().join("aevos-data"))
 }
 
 fn dist_dir() -> PathBuf {
-    env::var("AEVOS_HQ_DIST_DIR")
+    env::var("AEVOS_PUBLIC_DIST_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| resolve_root().join("dist"))
 }
@@ -160,7 +160,7 @@ fn run_check(data: &Path, dist: &Path) -> Result<(), String> {
         ));
     }
 
-    println!("AEVOS_HQ_APP_CHECK=OK");
+    println!("AEVOS_PUBLIC_APP_CHECK=OK");
     Ok(())
 }
 
@@ -227,7 +227,7 @@ fn main() {
 
     if env::args().skip(1).any(|arg| arg == "--check") {
         if let Err(err) = run_check(&data, &dist) {
-            eprintln!("AEVOS_HQ_APP_CHECK=FAIL: {err}");
+            eprintln!("AEVOS_PUBLIC_APP_CHECK=FAIL: {err}");
             std::process::exit(1);
         }
         return;
